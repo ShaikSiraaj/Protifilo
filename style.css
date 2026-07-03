@@ -287,7 +287,7 @@ a {
     height: 70px;
     z-index: 100;
     border-bottom: 1px solid var(--glass-border);
-    background: rgba(var(--bg-base) == #0a0c10 ? 10 : 248, 12, 16, 0.7);
+    background: var(--glass-bg);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     transition: background-color var(--transition-normal);
@@ -849,7 +849,7 @@ a {
 
 .project-card:hover {
     transform: translateY(-8px);
-    box-shadow: 0 12px 40px var(--glass-shadow);
+    box-shadow: 0 12px 40px var(--accent-glow);
 }
 
 .project-image-wrapper {
@@ -1326,4 +1326,13 @@ a {
     .contact-form {
         padding: 1.5rem;
     }
+}
+
+#scroll-to-top {
+    transition: all var(--transition-normal);
+}
+
+#scroll-to-top:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 20px var(--accent-glow);
 }
