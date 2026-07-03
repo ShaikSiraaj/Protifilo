@@ -8,8 +8,17 @@ document.addEventListener('DOMContentLoaded', () => {
         isMuted: true,
         activeTheme: 'dark',
         activeAccent: 'cyan',
+        accentColor: '',
+        accentRgb: '',
         sandboxMode: 'grav' // grav or repel
     };
+
+    function updateAccentState() {
+        const style = getComputedStyle(document.body);
+        state.accentColor = style.getPropertyValue('--accent').trim();
+        state.accentRgb = style.getPropertyValue('--accent-rgb').trim();
+    }
+    updateAccentState();
 
     // Synthesize premium UI feedback sounds using Web Audio API
     let audioCtx = null;
@@ -89,9 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
         draw() {
             bgCtx.beginPath();
             bgCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-            // Get accent RGB
-            const rgb = getComputedStyle(document.body).getPropertyValue('--accent-rgb').trim() || "0, 229, 255";
-            bgCtx.fillStyle = `rgba(${rgb}, ${this.alpha})`;
+            bgCtx.fillStyle = `rgba(${state.accentRgb || "0, 229, 255"}, ${this.alpha})`;
             bgCtx.fill();
         }
     }
@@ -111,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Draw links between particles close to each other
         const maxDist = 120;
-        const rgb = getComputedStyle(document.body).getPropertyValue('--accent-rgb').trim() || "0, 229, 255";
+        const rgb = state.accentRgb || "0, 229, 255";
         
         for (let i = 0; i < bgParticles.length; i++) {
             bgParticles[i].update();
@@ -244,6 +251,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 link.classList.add('active');
             }
         });
+
+        // Scroll to top button visibility
+        const scrollTopBtn = document.getElementById('scroll-to-top');
+        if (winScroll > 300) {
+            scrollTopBtn.style.display = 'flex';
+        } else {
+            scrollTopBtn.style.display = 'none';
+        }
+    });
+
+    const scrollTopBtn = document.getElementById('scroll-to-top');
+    scrollTopBtn.addEventListener('click', () => {
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
     });
 
     // --- Settings Panel Drawer & Accent Toggler ---
@@ -271,6 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const color = dot.getAttribute('data-color');
             document.body.setAttribute('data-accent', color);
             state.activeAccent = color;
+            updateAccentState();
             
             // Short tone match color frequency
             const freqs = { cyan: 523.25, purple: 659.25, emerald: 783.99, orange: 880 };
@@ -410,7 +434,7 @@ document.addEventListener('DOMContentLoaded', () => {
             this.vx = vx || (Math.random() - 0.5) * 1.5;
             this.vy = vy || (Math.random() - 0.5) * 1.5;
             this.size = Math.random() * 3 + 1.5;
-            this.color = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+            this.color = state.accentColor;
             this.maxSpeed = 3;
         }
         update() {
@@ -460,7 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
         draw() {
             sbCtx.beginPath();
             sbCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-            sbCtx.fillStyle = getComputedStyle(document.body).getPropertyValue('--accent').trim() || "#00e5ff";
+            sbCtx.fillStyle = state.accentColor || "#00e5ff";
             sbCtx.fill();
         }
     }
@@ -536,7 +560,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Connections range
         const maxDist = 70;
-        const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || "#00e5ff";
+        const rgb = state.accentRgb || "0, 229, 255";
         
         for (let i = 0; i < sbParticles.length; i++) {
             sbParticles[i].update();
@@ -552,11 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     sbCtx.beginPath();
                     sbCtx.moveTo(sbParticles[i].x, sbParticles[i].y);
                     sbCtx.lineTo(sbParticles[j].x, sbParticles[j].y);
-                    sbCtx.strokeStyle = accent.replace('rgb', 'rgba').replace('hsl', 'hsla').replace(')', `, ${alpha})`);
-                    // fallback if not parsed
-                    if (!sbCtx.strokeStyle.includes(',')) {
-                        sbCtx.strokeStyle = `rgba(0, 229, 255, ${alpha})`;
-                    }
+                    sbCtx.strokeStyle = `rgba(${rgb}, ${alpha})`;
                     sbCtx.lineWidth = 0.8;
                     sbCtx.stroke();
                 }
@@ -645,4 +665,42 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.style.boxShadow = '';
         }, 3000);
     });
+
+    // --- Stats Count-up Animation ---
+    function animateStats() {
+        const stats = document.querySelectorAll('.stat-number');
+
+        stats.forEach(stat => {
+            const target = parseInt(stat.textContent);
+            const suffix = stat.textContent.replace(/[0-9]/g, '');
+            let count = 0;
+            const duration = 2000; // 2 seconds
+            const increment = target / (duration / 16); // 60fps
+
+            const updateCount = () => {
+                if (count < target) {
+                    count += increment;
+                    stat.textContent = Math.floor(count) + suffix;
+                    requestAnimationFrame(updateCount);
+                } else {
+                    stat.textContent = target + suffix;
+                }
+            };
+            updateCount();
+        });
+    }
+
+    const statsSection = document.querySelector('.about-stats');
+    if (statsSection) {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    animateStats();
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        observer.observe(statsSection);
+    }
 });
